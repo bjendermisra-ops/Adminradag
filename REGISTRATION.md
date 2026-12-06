@@ -35,3 +35,16 @@ firebase emulators:exec --config firebase.emulator.json --only database --projec
 
 The suite resets the local demo namespace. It exercises parallel application writes,
 unique phone reservation, legacy reservations, private reads and administrator approval.
+
+### Existing database rules and first-level courses
+
+The public registration switch defaults to open for courses marked open when the
+setting is absent. Explicit false pauses applications. Level 1 has no prerequisite.
+The course editor removes stale Level 1 prerequisites when saving. Later levels keep
+their configured completion requirements.
+
+When the existing rules deny the owner-scoped list query, the portal reads individual
+owned records. It uses the existing two-step reservation protocol until the new rules
+are published. A disconnected legacy request can leave a reservation. Retrying with
+the same Google account and number can finish that request. Publishing the supplied
+rules enables atomic registration and server-enforced eligibility.
