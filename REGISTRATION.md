@@ -3,7 +3,7 @@
 The public catalogue is at `/user.html`. The administrative entry is at `/index.html`.
 Google sign-in is required to apply. A Google UID and an Indian WhatsApp number can each
 be used once per course. A request starts at `new`. An administrator can confirm it
-individually or assign it to a batch. Confirmation unlocks the pass in the user's panel.
+individually or assign it to a batch. The learner sees the approval, batch date and time in My Learning.
 
 ### Before publishing the pages
 

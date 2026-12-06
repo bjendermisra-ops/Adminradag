@@ -21,19 +21,19 @@ input,select,textarea{width:100%;background:var(--s);border:1px solid var(--l);b
 <div class="bar"><div><small class="kicker">TEMPLE ACADEMY</small><h1>कोर्स प्रबंधन</h1></div><span><small id="who"></small> <button id="out">Logout</button></span></div>
 <div class="tabs" id="tabs"></div><div id="view"></div></div></div>
 <script type="module">
-import {receipt,passMessage} from "./course-messages.mjs";
-import {needsBatch, issuePass, assignBatch, checkIn, templeDay} from "./pass-flow.mjs";
+import {receipt,batchMessage} from "./course-messages.mjs";
+import {needsBatch, assignBatch} from "./batch.mjs";
 import{initializeApp}from"https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
 import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/9.6.1/firebase-auth.js";
 import{getDatabase,ref,get,set,update,onValue,runTransaction}from"https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js";
 const app=initializeApp({apiKey:"AIzaSyCvpiOQ6inRD96E0MhKxaKZehhPldkQrWc",authDomain:"gitadevsantosh.firebaseapp.com",databaseURL:"https://gitadevsantosh-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"gitadevsantosh",appId:"1:889592023425:web:c72ba9f83b69e62abe8080"}),db=getDatabase(app),auth=getAuth(app);
-const $=id=>document.getElementById(id),E=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),ST=["new","contacted","confirmed","completed","cancelled"],F=[["title"],["level","number"],["type",,["course","counselling","seminar"]],["status",,["open","soon","full"]],["fee"],["time"],["startDate","date"],["order","number"],["prerequisiteCourseId"],["posterUrl"],["desc","textarea"],["subjects","textarea"]];
+const $=id=>document.getElementById(id),E=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),ST=["new","contacted","confirmed","completed","cancelled"],F=[["title"],["level","number"],["type",,["course","counselling","seminar"]],["status",,["open","soon","full"]],["fee"],["time"],["startDate","date"],["order","number"],["prerequisiteCourseId"],["posterUrl"],["heroImageUrl"],["publishedCount","number"],["desc","textarea"],["subjects","textarea"]];
 let R={},C={},on=false,tab="reg",f={c:"",s:"",q:""},b={c:"",id:"",d:"",t:""},ed={};
 const ct=k=>C[k]?.title||R[k]?.courseTitle||k,rows=()=>Object.entries(R).map(([k,r])=>({...r,k})).sort((a,c)=>(a.ts||0)-(c.ts||0));
 $("gin").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$("lmsg").textContent="लॉगिन असफल: "+e.code);$("out").onclick=()=>signOut(auth);
 let stops=[];
 function resetAdmin(){
-  gateInput="";gateCode="";
+
   stops.forEach(stop=>stop());stops=[];on=false;R={};C={};ed={};
   $("app").hidden=true;$("view").replaceChildren();$("tabs").replaceChildren();$("who").textContent="";
 }
@@ -51,37 +51,28 @@ onAuthStateChanged(auth,user=>{
   },denied));
 });
 const wa=(r,m)=>"https://wa.me/91"+encodeURIComponent(r.mobile)+"?text="+encodeURIComponent(m);
-const msgNew=r=>receipt(r,C[r.courseId]),msgOk=r=>passMessage(r,C[r.courseId]);
-const code=()=>"SRK-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
-const csv=()=>{const h=["ID","Course","Name","Age","Occupation","Mobile","City","Address","Status","Batch","Pass"],q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',t=[h.join(",")].concat(rows().map(r=>[r.k,ct(r.courseId),r.name,r.age,r.occupation,r.mobile,r.city,r.address,r.status,r.batchId,r.passCode].map(q).join(","))).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="registrations.csv";a.click()};
-function draw(){if(!on)return;const all=rows();$("tabs").innerHTML=[["reg","Registrations ("+all.length+")"],["levels","स्तर"],["course","Courses"],["gate","Gate / Pass"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-t="${k}">${l}</button>`).join("");const v=$("view");
+const msgNew=r=>receipt(r,C[r.courseId]),msgOk=r=>batchMessage(r,C[r.courseId]);
+const csv=()=>{const h=["ID","Course","Name","Age","Occupation","Mobile","City","Address","Status","Batch"],q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',t=[h.join(",")].concat(rows().map(r=>[r.k,ct(r.courseId),r.name,r.age,r.occupation,r.mobile,r.city,r.address,r.status,r.batchId].map(q).join(","))).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="registrations.csv";a.click()};
+function draw(){if(!on)return;const all=rows();$("tabs").innerHTML=[["reg","Registrations ("+all.length+")"],["levels","स्तर"],["course","Courses"]].map(([k,l])=>`<button class="${tab===k?"on":""}" data-t="${k}">${l}</button>`).join("");const v=$("view");
 if(tab==="reg"){const q=f.q.toLowerCase(),L=all.filter(r=>(!f.c||r.courseId===f.c)&&(!f.s||r.status===f.s)&&(!q||[r.name,r.mobile,r.city,r.k].join(" ").toLowerCase().includes(q))),cnt=s=>all.filter(r=>r.status===s).length,co=Object.keys(C).map(k=>`<option value="${E(k)}">${E(ct(k))}</option>`).join("");
 v.innerHTML=`<div class="g">${ST.map(s=>`<div class="c"><div class="n">${cnt(s)}</div><small>${s}</small></div>`).join("")}</div>
-<div class="c"><b>बैच और पास जारी करें</b><p>इस कोर्स के पहले 20 आवेदक जिनका बैच तय नहीं है। पहले से confirmed आवेदक भी शामिल हैं।</p><div class="g" style="margin-top:8px"><select id="bc"><option value="">कोर्स चुनें</option>${co}</select><input id="bid" placeholder="Batch ID (जैसे GITA1-B1)"><input id="bd" type="date"><input id="bt" placeholder="समय (जैसे 7–8 PM)"></div><div class="r"><button class="p" data-a="batch">Batch confirm करें</button><button data-a="csv">CSV Export</button></div></div>
+<div class="c"><b>बैच तय करें</b><p>इस कोर्स के पहले 20 आवेदक जिनका बैच तय नहीं है। पहले से confirmed आवेदक भी शामिल हैं।</p><div class="g" style="margin-top:8px"><select id="bc"><option value="">कोर्स चुनें</option>${co}</select><input id="bid" placeholder="Batch ID (जैसे GITA1-B1)"><input id="bd" type="date"><input id="bt" placeholder="समय (जैसे 7–8 PM)"></div><div class="r"><button class="p" data-a="batch">Batch confirm करें</button><button data-a="csv">CSV Export</button></div></div>
 <div class="g"><select id="fc"><option value="">सभी कोर्स</option>${co}</select><select id="fs"><option value="">सभी स्टेटस</option>${ST.map(s=>`<option>${s}</option>`).join("")}</select><input id="fq" placeholder="खोजें: नाम / मोबाइल / शहर" value="${E(f.q)}"></div><br>`+
-(L.map(r=>`<div class="c"><b>${E(r.name)}</b> <span class="st">${E(r.status)}</span> <small>${E(ct(r.courseId))}</small><div class="m">${E(r.age)} वर्ष • ${E(r.occupation)} • 📞 ${E(r.mobile)} • ${E(r.city)}<br>${E(r.address)}${r.status==="confirmed"?`<br>बैच: ${E(r.batchId||"अभी तय नहीं")} • पास: ${E(r.passCode||"जारी करना बाकी है")}`:""}</div><div class="r"><select data-s="${E(r.k)}">${ST.map(s=>`<option ${s===r.status?"selected":""}>${s}</option>`).join("")}</select><a href="${wa(r,msgNew(r))}" target="_blank"><button>WhatsApp: रजिस्टर्ड</button></a>${r.status==="confirmed"&&!r.passCode?`<button class="p" data-issue="${E(r.k)}">पास जारी करें</button>`:""}${r.status==="confirmed"&&r.passCode?`<a href="${wa(r,msgOk(r))}" target="_blank"><button>WhatsApp: पास</button></a>`:""}<button data-del="${E(r.k)}">हटाएँ</button></div></div>`).join("")||'<p class="m">कोई रजिस्ट्रेशन नहीं।</p>');
+(L.map(r=>`<div class="c"><b>${E(r.name)}</b> <span class="st">${E(r.status)}</span> <small>${E(ct(r.courseId))}</small><div class="m">${E(r.age)} वर्ष • ${E(r.occupation)} • 📞 ${E(r.mobile)} • ${E(r.city)}<br>${E(r.address)}${r.status==="confirmed"?`<br>बैच: ${E(r.batchId||"अभी तय नहीं")}`:""}</div><div class="r"><select data-s="${E(r.k)}">${ST.map(s=>`<option ${s===r.status?"selected":""}>${s}</option>`).join("")}</select><a href="${wa(r,msgNew(r))}" target="_blank"><button>WhatsApp: रजिस्टर्ड</button></a>${r.status==="confirmed"?`<a href="${wa(r,msgOk(r))}" target="_blank"><button>WhatsApp: बैच</button></a>`:""}<button data-del="${E(r.k)}">हटाएँ</button></div></div>`).join("")||'<p class="m">कोई रजिस्ट्रेशन नहीं।</p>');
 for(const[i,x]of[["bc","c"],["bid","id"],["bd","d"],["bt","t"]])$(i).value=b[x];$("fc").value=f.c;$("fs").value=f.s}
 else if(tab==="levels"){
   const levels=Object.entries(C).filter(([,c])=>Number(c.level)>0).sort((a,b)=>a[1].level-b[1].level);
-  const drafts=[1,2,3].filter(n=>!levels.some(([,c])=>Number(c.level)===n));
+  const drafts=[1,2,3,4].filter(n=>!levels.some(([,c])=>Number(c.level)===n));
   v.innerHTML=`<small class="kicker">CURRICULUM</small><h2>पाठ्यक्रम के स्तर</h2><p class="m">स्तर का नाम, विषय और प्रवेश की शर्त बदलें।</p>`+
     levels.map(([id,c])=>`<article class="level"><small>स्तर ${E(c.level)}</small><h3>${E(c.title)}</h3><p>${c.active===false?"अप्रकाशित":c.status==="open"?"पंजीकरण खुला":"पंजीकरण बंद"}</p><button data-e="${E(id)}">संपादित करें →</button></article>`).join("")+
     drafts.map(n=>`<article class="level draft"><small>स्तर ${n} · प्रारूप</small><h3>भगवद्गीता · स्तर ${n}</h3><button data-level="${n}">स्तर तैयार करें →</button></article>`).join("");
 }
-else if(tab==="course"){const g=ed.id||"";v.innerHTML=`<div class="c"><label><input type="checkbox" id="gate" style="width:auto"> रजिस्ट्रेशन चालू (secureRegistrationEnabled)</label></div><div class="c"><b>${g?"कोर्स बदलें":"नया कोर्स"}</b><div class="g" style="margin-top:8px"><div><label>ID (अंग्रेज़ी, जैसे gita1)</label><input id="f_id" value="${E(g)}" ${g?"readonly":""}></div>${F.map(([n,t,o])=>`<div><label>${n==="prerequisiteCourseId"?"पहले पूरा करने वाला कोर्स":n}</label>${n==="prerequisiteCourseId"?`<select id="f_prerequisiteCourseId"><option value="">कोई नहीं</option>${Object.entries(C).filter(([id])=>id!==g).map(([id,c])=>`<option value="${E(id)}" ${ed[n]===id?"selected":""}>${E(c.title)}</option>`).join("")}</select>`:o?`<select id="f_${n}">${o.map(x=>`<option ${ed[n]===x?"selected":""}>${x}</option>`).join("")}</select>`:t==="textarea"?`<textarea id="f_${n}" rows="3">${E(ed[n])}</textarea>`:`<input id="f_${n}" type="${t||"text"}" value="${E(ed[n])}">`}</div>`).join("")}</div><div class="r"><button class="p" data-a="save">सेव करें</button><button data-a="new">नया</button></div></div>`+Object.entries(C).sort((a,c)=>(a[1].order||99)-(c[1].order||99)).map(([k,c])=>`<div class="c"><b>${E(c.title)}</b> <span class="st">${E(c.status)}</span> <small>${E(k)}${c.active===false?" • बंद":""}</small><div class="r"><button data-e="${E(k)}">बदलें</button><button data-act="${E(k)}">${c.active===false?"चालू":"बंद"} करें</button></div></div>`).join("");get(ref(db,"educationSettings/secureRegistrationEnabled")).then(s=>{if($("gate"))$("gate").checked=!s.exists()||s.val()===true})}
-else v.innerHTML=`<div class="c"><b>पास जाँचें</b><div class="r"><input id="pc" value="${E(gateInput)}" placeholder="SRK-…" style="max-width:240px"><button class="p" data-a="chk">जाँचें</button></div><div id="pr">${gateResult()}</div></div>`}
-let batchBusy=false, gateInput="", gateCode="";
-const today=templeDay;
-function gateResult(){
-  if(!gateCode)return "";
-  const matches=rows().filter(r=>r.status==="confirmed"&&r.passCode===gateCode);
-  if(matches.length!==1)return '<p>मान्य पास नहीं मिला। कोड फिर जाँचें।</p>';
-  const r=matches[0], marked=r.attended?.[today()];
-  return `<div class="c"><b>${E(r.name)}</b> ✅<br>${E(ct(r.courseId))} • ${E(r.batchId||"बैच अभी तय नहीं")}<div class="r"><button class="p" data-att="${E(r.k)}" ${marked?"disabled":""}>${marked?"आज की उपस्थिति दर्ज है":"आज की उपस्थिति लगाएँ"}</button></div></div>`;
+else if(tab==="course"){const g=ed.id||"";v.innerHTML=`<div class="c"><label><input type="checkbox" id="gate" style="width:auto"> रजिस्ट्रेशन चालू (secureRegistrationEnabled)</label></div><div class="c"><b>${g?"कोर्स बदलें":"नया कोर्स"}</b><div class="g" style="margin-top:8px"><div><label>ID (अंग्रेज़ी, जैसे gita1)</label><input id="f_id" value="${E(g)}" ${g?"readonly":""}></div>${F.map(([n,t,o])=>`<div><label>${n==="prerequisiteCourseId"?"पहले पूरा करने वाला कोर्स":n==="heroImageUrl"?"भगवान की फोटो (HTTPS URL)":n==="publishedCount"?"अगले बैच के पंजीकरण (प्रकाशित संख्या)":n}</label>${n==="prerequisiteCourseId"?`<select id="f_prerequisiteCourseId"><option value="">कोई नहीं</option>${Object.entries(C).filter(([id])=>id!==g).map(([id,c])=>`<option value="${E(id)}" ${ed[n]===id?"selected":""}>${E(c.title)}</option>`).join("")}</select>`:o?`<select id="f_${n}">${o.map(x=>`<option ${ed[n]===x?"selected":""}>${x}</option>`).join("")}</select>`:t==="textarea"?`<textarea id="f_${n}" rows="3">${E(ed[n])}</textarea>`:`<input id="f_${n}" type="${t||"text"}" value="${E(ed[n])}">`}</div>`).join("")}</div><div class="r"><button class="p" data-a="save">सेव करें</button><button data-a="new">नया</button></div></div>`+Object.entries(C).sort((a,c)=>(a[1].order||99)-(c[1].order||99)).map(([k,c])=>`<div class="c"><b>${E(c.title)}</b> <span class="st">${E(c.status)}</span> <small>${E(k)}${c.active===false?" • बंद":""}</small><div class="r"><button data-e="${E(k)}">बदलें</button><button data-act="${E(k)}">${c.active===false?"चालू":"बंद"} करें</button></div></div>`).join("");get(ref(db,"educationSettings/secureRegistrationEnabled")).then(s=>{if($("gate"))$("gate").checked=!s.exists()||s.val()===true})}
 }
+let batchBusy=false;
 const transact=(key,fn)=>runTransaction(ref(db,"registrations/"+key),fn,{applyLocally:false});
-document.addEventListener("input",e=>{const i=e.target.id;if(i==="pc"){gateInput=e.target.value;gateCode="";$("pr").replaceChildren()}if(i==="fq")f.q=e.target.value,draw(),$("fq").focus();if(i==="fc")f.c=e.target.value,draw();if(i==="fs")f.s=e.target.value,draw();for(const[x,y]of[["bc","c"],["bid","id"],["bd","d"],["bt","t"]])if(i===x)b[y]=e.target.value;if(i==="gate")set(ref(db,"educationSettings/secureRegistrationEnabled"),e.target.checked)});
-document.addEventListener("change",e=>{const k=e.target.dataset.s;if(k){const status=e.target.value;runTransaction(ref(db,"registrations/"+k),r=>r?{...r,status,...(status==="confirmed"&&!r.passCode?{passCode:code()}:{})}:undefined,{applyLocally:false}).catch(()=>{draw();alert("बदलाव सेव नहीं हुआ।")})}});
+document.addEventListener("input",e=>{const i=e.target.id;if(i==="fq")f.q=e.target.value,draw(),$("fq").focus();if(i==="fc")f.c=e.target.value,draw();if(i==="fs")f.s=e.target.value,draw();for(const[x,y]of[["bc","c"],["bid","id"],["bd","d"],["bt","t"]])if(i===x)b[y]=e.target.value;if(i==="gate")set(ref(db,"educationSettings/secureRegistrationEnabled"),e.target.checked)});
+document.addEventListener("change",e=>{const k=e.target.dataset.s;if(k){const status=e.target.value;runTransaction(ref(db,"registrations/"+k),r=>r?{...r,status}:undefined,{applyLocally:false}).catch(()=>{draw();alert("बदलाव सेव नहीं हुआ।")})}});
 document.addEventListener("click",async e=>{const x=e.target.closest("button");if(!x)return;try{const d=x.dataset;if(d.t){tab=d.t;draw()}else if(d.del){if(confirm("हटाएँ?")){const r=R[d.del];if(r)await update(ref(db),{["registrations/"+d.del]:null,["mobileIndex/"+r.courseId+"_"+r.mobile]:null})}}else if(d.level){
   const level=Number(d.level),prefix="gita-level-"+level;
   let id=prefix;for(let suffix=2;Object.hasOwn(C,id);suffix++)id=prefix+"-"+suffix;
@@ -90,37 +81,24 @@ document.addEventListener("click",async e=>{const x=e.target.closest("button");i
   tab="course";draw()
 }else if(d.e){tab="course";ed={id:d.e,...C[d.e]};draw()}else if(d.act)update(ref(db,"courses/"+d.act),{active:C[d.act].active===false})
 else if(d.a==="csv")csv();else if(d.a==="new"){ed={};draw()}
-else if(d.a==="save"){const id=$("f_id").value.trim();if(!/^[A-Za-z0-9_-]{1,60}$/.test(id)||!$("f_title").value.trim())return alert("ID और title सही भरें");const o={active:ed.active!==false};F.forEach(([n,t])=>{const v=$("f_"+n).value.trim();if(v!=="")o[n]=t==="number"?Number(v):v});if(o.level===1)delete o.prerequisiteCourseId;
+else if(d.a==="save"){const id=$("f_id").value.trim();if(!/^[A-Za-z0-9_-]{1,60}$/.test(id)||!$("f_title").value.trim())return alert("ID और title सही भरें");const o={active:ed.active!==false};F.forEach(([n,t])=>{const v=$("f_"+n).value.trim();if(v!=="")o[n]=t==="number"?Number(v):v});if(o.heroImageUrl && !/^https:\/\//i.test(o.heroImageUrl))return alert("फोटो के लिए HTTPS लिंक दर्ज करें।");if(o.publishedCount!==undefined&&(!Number.isInteger(o.publishedCount)||o.publishedCount<0))return alert("सही संख्या दर्ज करें।");if(o.level===1)delete o.prerequisiteCourseId;
 const seen=new Set([id]);let previous=o.prerequisiteCourseId;
 while(previous){if(seen.has(previous)||!Object.hasOwn(C,previous))return alert("पिछले कोर्स की जानकारी सही करें।");seen.add(previous);previous=Number(C[previous].level)===1?null:C[previous].prerequisiteCourseId}
 await set(ref(db,"courses/"+id),o);ed={};draw()}
-else if(d.issue){
-  x.disabled=true;
-  const result=await transact(d.issue,r=>issuePass(r,code));
-  alert(result.committed?"पास जारी हुआ।":"स्थिति बदल चुकी है। पास की जानकारी देखें।");
-}
 else if(d.a==="batch"){
   if(batchBusy)return;
   const batch={c:b.c,id:b.id.trim(),d:b.d,t:b.t.trim()};
   if(!batch.c||!batch.id||!batch.d||!batch.t)return alert("कोर्स, बैच, तारीख और समय भरें।");
   const candidates=rows().filter(r=>needsBatch(r,batch.c)).slice(0,20);
-  if(!candidates.length)return alert("इस कोर्स में बैच का इंतज़ार करने वाला कोई आवेदक नहीं है। जारी पास नीचे देखें।");
-  if(!confirm(candidates.length+" आवेदकों को "+batch.id+" बैच और पास जारी करें?"))return;
+  if(!candidates.length)return alert("इस कोर्स में बैच का इंतज़ार करने वाला कोई आवेदक नहीं है।");
+  if(!confirm(candidates.length+" आवेदकों को "+batch.id+" बैच तय करें?"))return;
   batchBusy=true;x.disabled=true;
   try{
-    const outcomes=await Promise.allSettled(candidates.map(r=>transact(r.k,current=>assignBatch(current,batch,code))));
+    const outcomes=await Promise.allSettled(candidates.map(r=>transact(r.k,current=>assignBatch(current,batch))));
     const saved=outcomes.filter(o=>o.status==="fulfilled"&&o.value.committed).length;
     const errors=outcomes.filter(o=>o.status==="rejected").length;
     alert("बैच में जोड़े: "+saved+" • स्थिति पहले बदल गई: "+(outcomes.length-saved-errors)+" • सेव त्रुटि: "+errors);
   }finally{batchBusy=false;draw()}
-}
-else if(d.a==="chk"){gateCode=gateInput.trim().toUpperCase();$("pr").innerHTML=gateResult()||"पास कोड भरें।"}
-else if(d.att){
-  x.disabled=true;
-  const presented=gateCode,day=today();
-  const result=await transact(d.att,r=>checkIn(r,presented,day));
-  if(!result.committed)alert("उपस्थिति पहले दर्ज है या पास की स्थिति बदल गई है।");
-  draw();
 }
 }catch{alert("सर्वर से पुष्टि नहीं मिली। सूची में स्थिति जाँचकर फिर प्रयास करें।");draw()}
 });

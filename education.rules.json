@@ -68,6 +68,9 @@
         },
         "courseLevel": {
           ".validate": "newData.isNumber() && (data.val() === newData.val() || root.child('courses').child(newData.parent().child('courseId').val()).child('level').val() == newData.val() || (newData.val() === 0 && !root.child('courses').child(newData.parent().child('courseId').val()).child('level').exists()))"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().matches(/^[6-9][0-9]{9}$/)"
         }
       }
     },

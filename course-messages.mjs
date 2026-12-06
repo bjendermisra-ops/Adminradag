@@ -10,8 +10,8 @@ export function receipt(r,course){
     en:`Hare Krishna, ${r.name}!\nWe have received your registration for “${title}”. The temple will inform you of the course start date and time.`,
     mr:`हरे कृष्ण ${r.name}!\n“${title}” साठी आपली नोंदणी मिळाली आहे. अभ्यासक्रम सुरू होण्याची तारीख आणि वेळ मंदिराकडून आपल्याला कळवली जाईल.`}[lang]+'\n\n'+temple[lang];
 }
-export function passMessage(r,course){
+export function batchMessage(r,course){
   const lang=languageOf(r),title=courseName(r,course);
-  const strings={hi:['आपकी सीट पक्की है','बैच','आरंभ तिथि','समय','प्रवेश पास','मंदिर सूचित करेगा'],en:['Your seat is confirmed','Batch','Start date','Time','Entry pass','To be announced by the temple'],mr:['आपली जागा निश्चित झाली आहे','तुकडी','आरंभ दिनांक','वेळ','प्रवेश पास','मंदिराकडून कळवले जाईल']}[lang];
-  return [strings[0]+' · '+title,r.name,...[r.batchId,r.batchDate,r.batchTime,r.passCode].map((v,i)=>strings[i+1]+': '+(v||strings[5])),temple[lang]].join('\n');
+  const strings={hi:['आपकी सीट पक्की है','बैच','आरंभ तिथि','समय','मंदिर सूचित करेगा'],en:['Your seat is confirmed','Batch','Start date','Time','To be announced by the temple'],mr:['आपली जागा निश्चित झाली आहे','तुकडी','आरंभ दिनांक','वेळ','मंदिराकडून कळवले जाईल']}[lang];
+  return [strings[0]+' · '+title,r.name,...[r.batchId,r.batchDate,r.batchTime].map((v,i)=>strings[i+1]+': '+(v||strings[4])),temple[lang]].join('\n');
 }
