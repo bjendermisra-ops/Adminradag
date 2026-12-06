@@ -17,7 +17,7 @@ async function request(path, method='GET', body, credential, query={}) {
 }
 function application(uid, phone, course='gita_1') {
   const key=uid+'_'+course;
-  return {['registrations/'+key]:{ownerUid:uid,courseId:course,courseTitle:'Gita',
+  return {['registrations/'+key]:{ownerUid:uid,courseId:course,courseTitle:'Gita',phone:'9876543200',messageLanguage:'en',
     name:'Devotee',age:26,occupation:'Teacher',mobile:phone,address:'Pune',city:'Pune',
     consent:true,status:'new',ts:{'.sv':'timestamp'}},['mobileIndex/'+course+'_'+phone]:key};
 }
@@ -64,15 +64,10 @@ await request('/registrations/first_gita_1/status','PUT','completed','owner');
 assert.equal((await write(application('first','9876543215','advanced'),'first')).status,200);
 console.log('Passed first-level enrollment, closed switch and advanced prerequisite checks.');
 
-const {assignBatch,checkIn}=await import('../pass-flow.mjs');
-const path='/registrations/a_gita_1', staff=token('staff'), owner=token('a');
-const readAs=async credential=>(await request(path,'GET',undefined,credential)).json();
-const legacy=await readAs(staff);
-const pass=assignBatch(legacy,{c:'gita_1',id:'Gita1',d:'2026-12-06',t:'6 to 8'},()=>'SRK-DEMO');
-assert.ok((await request(path,'PUT',pass,staff)).ok);
-assert.equal((await readAs(owner)).passCode,'SRK-DEMO');
-const marked=checkIn(await readAs(staff),'SRK-DEMO','2026-12-06');
-await denied(request(path,'PUT',marked,owner));
-assert.ok((await request(path,'PUT',marked,staff)).ok);
-assert.equal(checkIn(await readAs(staff),'SRK-DEMO','2026-12-06'),undefined);
-console.log('Verified admin pass issue, owner visibility and attendance permissions in RTDB.');
+const {assignBatch}=await import('../batch.mjs');
+const path='/registrations/a_gita_1';
+const row=await request(path,'GET',undefined,token('staff')).then(r=>r.json());
+const assigned=assignBatch(row,{c:'gita_1',id:'Gita1',d:'2026-12-06',t:'6 to 8'});
+assert.ok(!('passCode' in assigned));
+assert.ok((await request(path,'PUT',assigned,token('staff'))).ok);
+assert.equal((await request(path,'GET',undefined,token('a')).then(r=>r.json())).batchId,'Gita1');
