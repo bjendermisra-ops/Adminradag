@@ -63,3 +63,16 @@ await denied(write(application('first','9876543215','advanced'),'first'));
 await request('/registrations/first_gita_1/status','PUT','completed','owner');
 assert.equal((await write(application('first','9876543215','advanced'),'first')).status,200);
 console.log('Passed first-level enrollment, closed switch and advanced prerequisite checks.');
+
+const {assignBatch,checkIn}=await import('../pass-flow.mjs');
+const path='/registrations/a_gita_1', staff=token('staff'), owner=token('a');
+const readAs=async credential=>(await request(path,'GET',undefined,credential)).json();
+const legacy=await readAs(staff);
+const pass=assignBatch(legacy,{c:'gita_1',id:'Gita1',d:'2026-12-06',t:'6 to 8'},()=>'SRK-DEMO');
+assert.ok((await request(path,'PUT',pass,staff)).ok);
+assert.equal((await readAs(owner)).passCode,'SRK-DEMO');
+const marked=checkIn(await readAs(staff),'SRK-DEMO','2026-12-06');
+await denied(request(path,'PUT',marked,owner));
+assert.ok((await request(path,'PUT',marked,staff)).ok);
+assert.equal(checkIn(await readAs(staff),'SRK-DEMO','2026-12-06'),undefined);
+console.log('Verified admin pass issue, owner visibility and attendance permissions in RTDB.');
