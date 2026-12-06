@@ -1,0 +1,74 @@
+{
+  "rules": {
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "educationSettings": {
+      "secureRegistrationEnabled": {
+        ".read": true,
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+      }
+    },
+    "courses": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "registrations": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true || (auth != null && query.orderByChild === 'ownerUid' && query.equalTo === auth.uid)",
+      ".indexOn": [
+        "ownerUid"
+      ],
+      "$key": {
+        ".read": "auth != null && (data.child('ownerUid').val() === auth.uid || (!data.exists() && $key.beginsWith(auth.uid + '_')))",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true || (auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists() && newData.exists() && newData.child('ownerUid').val() === auth.uid && $key === auth.uid + '_' + newData.child('courseId').val() && newData.child('courseId').isString() && root.child('courses').child(newData.child('courseId').val()).exists() && root.child('courses').child(newData.child('courseId').val()).child('active').val() !== false && root.child('courses').child(newData.child('courseId').val()).child('status').val() === 'open' && root.child('courses').child(newData.child('courseId').val()).child('title').val() === newData.child('courseTitle').val() && (root.child('courses').child(newData.child('courseId').val()).child('level').val() === 1 || root.child('courses').child(newData.child('courseId').val()).child('level').val() === '1' || !root.child('courses').child(newData.child('courseId').val()).child('prerequisiteCourseId').exists() || root.child('courses').child(newData.child('courseId').val()).child('prerequisiteCourseId').val() === '' || root.child('registrations').child(auth.uid + '_' + root.child('courses').child(newData.child('courseId').val()).child('prerequisiteCourseId').val()).child('status').val() === 'completed') && (!root.child('educationSettings/secureRegistrationEnabled').exists() || root.child('educationSettings/secureRegistrationEnabled').val() === true) && newData.parent().parent().child('mobileIndex').child(newData.child('courseId').val() + '_' + newData.child('mobile').val()).val() === $key && newData.child('status').val() === 'new' && newData.child('consent').val() === true && newData.child('ts').val() === now)",
+        ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || newData.hasChildren(['ownerUid', 'courseId', 'courseTitle', 'name', 'occupation', 'age', 'mobile', 'city', 'address', 'consent', 'ts', 'status'])",
+        "ownerUid": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (true)"
+        },
+        "courseId": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (true)"
+        },
+        "courseTitle": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (true)"
+        },
+        "name": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (newData.isString() && newData.val().length >= 2 && newData.val().length <= 60 && newData.val().matches(/[^ \\t\\r\\n](.|\\n|\\r)*/))"
+        },
+        "occupation": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 80 && newData.val().matches(/[^ \\t\\r\\n](.|\\n|\\r)*/))"
+        },
+        "age": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (newData.isNumber() && newData.val() >= 1 && newData.val() <= 120 && newData.val() % 1 === 0)"
+        },
+        "mobile": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (newData.isString() && newData.val().matches(/^[6-9][0-9]{9}$/))"
+        },
+        "city": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 40 && newData.val().matches(/[^ \\t\\r\\n](.|\\n|\\r)*/))"
+        },
+        "address": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (newData.isString() && newData.val().length >= 1 && newData.val().length <= 300 && newData.val().matches(/[^ \\t\\r\\n](.|\\n|\\r)*/))"
+        },
+        "consent": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (true)"
+        },
+        "ts": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (true)"
+        },
+        "status": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true || (true)"
+        },
+        "$other": {
+          ".validate": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        }
+      }
+    },
+    "mobileIndex": {
+      "$slot": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true || (auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (!data.exists() || data.val() === auth.uid || data.val() === newData.val()) && newData.isString() && newData.parent().parent().child('registrations').child(newData.val()).child('ownerUid').val() === auth.uid && $slot === newData.parent().parent().child('registrations').child(newData.val()).child('courseId').val() + '_' + newData.parent().parent().child('registrations').child(newData.val()).child('mobile').val())"
+      }
+    }
+  }
+}
