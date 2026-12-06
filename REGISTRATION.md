@@ -1,0 +1,37 @@
+## Registration rollout
+
+The public catalogue is at `/user.html`. The administrative entry is at `/index.html`.
+Google sign-in is required to apply. A Google UID and an Indian WhatsApp number can each
+be used once per course. A request starts at `new`. An administrator can confirm it
+individually or assign it to a batch. Confirmation unlocks the pass in the user's panel.
+
+### Before publishing the pages
+
+1. Export the current Realtime Database rules for rollback. This repository contains
+   only the education module. Merge the five entries from `education.rules.json`
+   into the active rules of the configured database. Review inherited grants at the
+   root and ancestor paths. A permissive parent grant overrides child restrictions.
+   Keep unrelated application rules. The emulator configuration is for local tests.
+2. Check existing admin UIDs have the boolean value `true` under `admins`.
+   Use a trusted Firebase console or Admin SDK account to provision roles.
+3. Check legacy applications have ownerUid, courseId, mobile and a corresponding
+   mobileIndex entry. Resolve missing indices, duplicate legacy applications or
+   orphan reservations with the temple before enabling registration. Existing index
+   entries containing the owner's UID remain supported.
+4. Schedule the cutover with registration disabled. Publish the merged rules, deploy
+   both pages, check Google is enabled and the web host is an authorized Firebase Auth
+   domain, then enable registration using the admin Courses tab. Verify anonymous
+   browsing, sign-in and approval with a designated test course on the live host.
+5. For rollback, turn registration off first. Keep the new index entries in place.
+   Review index values and rules before restoring an older writer.
+
+### Emulator regression
+
+With Firebase CLI, Java and Node installed, run from the repository root:
+
+```sh
+firebase emulators:exec --config firebase.emulator.json --only database --project demo-education "node tests/registration.mjs"
+```
+
+The suite resets the local demo namespace. It exercises parallel application writes,
+unique phone reservation, legacy reservations, private reads and administrator approval.
