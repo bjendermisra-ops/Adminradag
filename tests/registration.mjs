@@ -71,3 +71,24 @@ const assigned=assignBatch(row,{c:'gita_1',id:'Gita1',d:'2026-12-06',t:'6 to 8'}
 assert.ok(!('passCode' in assigned));
 assert.ok((await request(path,'PUT',assigned,token('staff'))).ok);
 assert.equal((await request(path,'GET',undefined,token('a')).then(r=>r.json())).batchId,'Gita1');
+
+const levelCourse=(level,previous)=>({title:'Gita',status:'open',level,...(previous?{prerequisiteCourseId:previous}:{})});
+for(const invalid of [levelCourse(2),levelCourse(3,'gita_1')]){
+  await denied(request('/courses/misconfigured','PUT',invalid,token('staff')));
+  await request('/courses/misconfigured','PUT',invalid,'owner');
+  await denied(write(application('first','9876543215','misconfigured'),'first'));
+}
+assert.ok((await request('/courses/third','PUT',levelCourse(3,'advanced'),token('staff'))).ok);
+await denied(write(application('first','9876543215','third'),'first'));
+await denied(request('/registrations/first_advanced/status','PUT','completed',token('first')));
+assert.ok((await request('/registrations/first_advanced/status','PUT','completed',token('staff'))).ok);
+assert.ok((await write(application('first','9876543215','third'),'first')).ok);
+console.log('Passed sequential enrollment through level 3 and invalid curriculum checks.');
+
+await request('/courses/advanced/level','PUT','2','owner');
+await request('/courses/third/level','PUT','3','owner');
+const returning=application('legacy','9876543222','third');
+returning['registrations/legacy_third'].courseLevel=3;
+await denied(write(returning,'legacy'));
+await request('/registrations/legacy_advanced','PUT',{ownerUid:'legacy',courseId:'advanced',status:'completed'},'owner');
+assert.ok((await write(returning,'legacy')).ok);

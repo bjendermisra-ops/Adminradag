@@ -48,3 +48,9 @@ owned records. It uses the existing two-step reservation protocol until the new 
 are published. A disconnected legacy request can leave a reservation. Retrying with
 the same Google account and number can finish that request. Publishing the supplied
 rules enables atomic registration and server-enforced eligibility.
+
+### Sequential levels
+
+In the admin Levels tab, create the next missing level. Select its immediate predecessor when there are multiple courses at the previous level. Save the draft, activate it, and choose open when accepting applications. In Registrations, mark the learner's confirmed enrollment complete after they finish the course. The learner can then register for the next open level. Completion does not enroll them automatically.
+
+Before rollout, review existing courses above level one for missing or incorrect prerequisites. Save corrected courses through the editor, which stores level numbers as integers. Deploy the merged database rules before publishing the pages. IndexedDB caches the public catalogue only. Enrollment and completion use Firebase.
